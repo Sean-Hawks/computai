@@ -94,8 +94,9 @@ class ClaudeStreaming(unittest.TestCase):
         self.m = helpers.load()
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.path = Path(tmp.name) / "session.jsonl"
-        roots = mock.patch.object(self.m, "claude_roots", return_value=[tmp.name])
+        self.path = Path(tmp.name) / "projects" / "session.jsonl"
+        self.path.parent.mkdir()
+        roots = mock.patch.object(self.m, "claude_roots", return_value=[str(self.path.parent)])
         roots.start()
         self.addCleanup(roots.stop)
 
@@ -162,6 +163,25 @@ class ClaudeStreaming(unittest.TestCase):
             self.assert_usage(db, 2, 385, 30000, 4931e-6)
             self.assertEqual([r[0] for r in db.execute("SELECT uid FROM usage ORDER BY uid")],
                              ["msg_A:req_A", "msg_A:req_B"])
+
+    def test_shared_export_refreshes_when_output_grows_at_equal_total(self):
+        sender, receiver = self.ledger(), self.ledger()
+        folder = str(self.path.parent.parent / "shared")
+        t = 1790000000
+        self.path.write_text(self.snapshot("u-A1", 8, 369), encoding="utf-8")
+        with mock.patch.object(self.m, "device_settings", return_value={"name": "fixture"}):
+            self.assertEqual(self.m.sync_claude(sender), 1)
+            self.assertEqual(self.m.write_device_files(sender, folder, t=t), 1)
+            export = os.path.join(folder, self.m.local_device(sender)[0] + ".jsonl")
+            os.utime(export, (t, t))
+            self.assertEqual(self.m.read_device_folder(receiver, folder), 1)
+            with self.path.open("a", encoding="utf-8") as f:
+                f.write(self.snapshot("u-A2", 377, 0))
+            self.assertEqual(self.m.sync_claude(sender), 1)
+            self.assertEqual(self.m.write_device_files(sender, folder, t=t + 130), 1)
+            self.assertEqual(self.m.read_device_folder(receiver, folder), 1)
+            self.assertEqual(self.m.read_device_folder(receiver, folder), 0)
+        self.assert_usage(receiver, 1, 377, 0, 1888e-6)
 
 
 if __name__ == "__main__":

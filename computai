@@ -1600,10 +1600,12 @@ def write_device_files(db, folder, t=None):
     t = now() if t is None else t
     dev, name = local_device(db)
     os.makedirs(folder, exist_ok=True)
-    sig = db.execute("SELECT COUNT(*), MAX(ts), SUM(input + output + cache_read + cache_write_5m + cache_write_1h) "
+    # Claude 的 output 增加時，計費 token 的總數可能一樣。
+    sig = db.execute("SELECT COUNT(*), MAX(ts), SUM(input + output + cache_read + cache_write_5m + cache_write_1h), "
+                     "SUM(CASE WHEN source = 'claude' THEN output ELSE 0 END) "
                      "FROM usage WHERE device = '' AND source IN (%s)" % ",".join("?" * len(EXPORT_SOURCES)),
                      EXPORT_SOURCES).fetchone()
-    sig = "%s:%s:%s:sessions-%s" % (tuple(sig) + (EXPORT_SESSION_VERSION,))
+    sig = "%s:%s:%s:%s:sessions-%s" % (tuple(sig) + (EXPORT_SESSION_VERSION,))
     row = db.execute("SELECT value FROM meta WHERE key = 'device_export_sig'").fetchone()
     data = os.path.join(folder, dev + ".jsonl")
     n = None
