@@ -1,6 +1,9 @@
 import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from tests import helpers
 
@@ -59,14 +62,9 @@ class ClaudeSync(unittest.TestCase):
         self.assertAlmostEqual(opus["cost_usd"], (9352 + 10 * 4 + 500 * 5 + 50 * 20) / 1e6)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Incremental(unittest.TestCase):
     def test_only_new_lines_are_read(self):
         import shutil
-        import tempfile
         m = helpers.load()
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
@@ -89,3 +87,82 @@ class Incremental(unittest.TestCase):
         m.add_usage(db, rest.values())
         self.assertEqual(db.execute("SELECT SUM(output) FROM usage").fetchone()[0], 377 + 50 + 20)
         db.close()
+
+
+class ClaudeStreaming(unittest.TestCase):
+    def setUp(self):
+        self.m = helpers.load()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "session.jsonl"
+        roots = mock.patch.object(self.m, "claude_roots", return_value=[tmp.name])
+        roots.start()
+        self.addCleanup(roots.stop)
+
+    def ledger(self):
+        db = self.m.open_ledger(":memory:")
+        self.addCleanup(db.close)
+        return db
+
+    def snapshot(self, uuid, output, cache_read, request="req_A"):
+        return json.dumps({
+            "type": "assistant", "timestamp": "2026-09-10T01:00:05Z",
+            "sessionId": "sess-1", "uuid": uuid, "requestId": request,
+            "message": {"id": "msg_A", "model": "claude-opus-5-5", "usage": {
+                "input_tokens": 3, "output_tokens": output, "cache_read_input_tokens": cache_read,
+            }},
+        }) + "\n"
+
+    def assert_usage(self, db, requests, output, cache_read, cost):
+        prices = {"claude-opus-5-5": {
+            "input": 1, "output": 5, "cache_read": 0.1, "cache_write_5m": 1, "cache_write_1h": 1,
+        }}
+        claude, = self.m.summary(db, 0, 2_000_000_000, prices=prices, plan_table={})["sources"]
+        self.assertEqual(tuple(claude["totals"][k] for k in ("requests", "output", "cache_read")),
+                         (requests, output, cache_read))
+        self.assertAlmostEqual(claude["cost_usd"], cost)
+
+    def test_fresh_and_incremental_import_choose_the_same_snapshot(self):
+        for early, final, output, cache_read, cost in (
+            (self.snapshot("u-A1", 8, 0), self.snapshot("u-A2", 8, 1000), 8, 1000, 143e-6),
+            (self.snapshot("u-A1", 8, 30000), self.snapshot("u-A2", 377, 0), 377, 0, 1888e-6),
+        ):
+            with self.subTest(output=output):
+                staged, fresh = self.ledger(), self.ledger()
+                self.path.write_text(early, encoding="utf-8")
+                self.assertEqual(self.m.sync_claude(staged), 1)
+                with self.path.open("a", encoding="utf-8") as f:
+                    f.write(final)
+                self.assertEqual(self.m.sync_claude(staged), 1)
+                self.assertEqual(self.m.sync_claude(fresh), 1)
+                with self.path.open("a", encoding="utf-8") as f:
+                    f.write(early + final)
+                for db in (staged, fresh):
+                    self.assertEqual(self.m.sync_claude(db), 0)
+                    self.assert_usage(db, 1, output, cache_read, cost)
+                    self.assertEqual(db.execute("SELECT uid FROM usage").fetchone()[0], "msg_A:req_A")
+
+    def test_device_export_updates_existing_uid_and_keeps_distinct_requests(self):
+        partial, complete = self.ledger(), self.ledger()
+        early = self.snapshot("u-A1", 8, 30000)
+        self.path.write_text(early, encoding="utf-8")
+        self.assertEqual(self.m.sync_claude(partial), 1)
+        complete_log = self.snapshot("u-A2", 377, 0) + self.snapshot("u-B1", 8, 30000, "req_B")
+        self.path.write_text(complete_log, encoding="utf-8")
+        self.assertEqual(self.m.sync_claude(complete), 2)
+
+        with mock.patch.object(self.m, "device_settings", return_value={"name": "fixture"}):
+            old_head, old_rows = self.m.parse_export(self.m.export_usage(partial)[0])
+            new_head, new_rows = self.m.parse_export(self.m.export_usage(complete)[0])
+            self.assertEqual(self.m.merge_export(partial, new_head, new_rows, "folder"), 2)
+            self.assertEqual(self.m.merge_export(partial, new_head, new_rows, "ssh"), 0)
+            self.assertEqual(self.m.merge_export(complete, old_head, old_rows, "folder"), 0)
+
+        for db in (partial, complete):
+            self.assert_usage(db, 2, 385, 30000, 4931e-6)
+            self.assertEqual([r[0] for r in db.execute("SELECT uid FROM usage ORDER BY uid")],
+                             ["msg_A:req_A", "msg_A:req_B"])
+
+
+if __name__ == "__main__":
+    unittest.main()
