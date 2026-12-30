@@ -282,6 +282,24 @@ cache_write_1h = 20
 checked = 2026-11-21
 source = https://platform.claude.com/docs/en/about-claude/pricing#model-pricing
 
+[claude-opus-5-6]
+input = 4
+output = 20
+cache_read = 0.2
+cache_write_5m = 5
+cache_write_1h = 8
+checked = 2026-12-30
+source = https://platform.claude.com/docs/en/about-claude/pricing#model-pricing
+
+[claude-opus-5-6@fast]
+input = 8
+output = 40
+cache_read = 0.4
+cache_write_5m = 10
+cache_write_1h = 16
+checked = 2026-12-30
+source = https://platform.claude.com/docs/en/about-claude/pricing#fast-mode-pricing
+
 [claude-opus-5-5]
 input = 4
 output = 20
@@ -374,6 +392,15 @@ cache_write_1h = 20
 checked = 2026-11-21
 source = https://platform.claude.com/docs/en/about-claude/pricing#fast-mode-pricing
 
+[claude-sonnet-5-6]
+input = 2
+output = 10
+cache_read = 0.1
+cache_write_5m = 2.5
+cache_write_1h = 4
+checked = 2026-12-30
+source = https://platform.claude.com/docs/en/about-claude/pricing#model-pricing
+
 [claude-sonnet-5-5]
 input = 2
 output = 10
@@ -457,6 +484,14 @@ source = https://ai.google.dev/gemini-api/docs/pricing#gemini-3-flash-preview
 # OpenAI cache-write estimates use the 30-minute rate for recorded writes.
 # The Codex ledger does not record the 12-hour retention setting.
 
+[gpt-6.3-astra]
+input = 8
+output = 40
+cache_read = 0.4
+cache_write_5m = 10
+checked = 2026-12-30
+source = https://developers.openai.com/api/docs/pricing
+
 [gpt-6.2-astra]
 input = 8
 output = 40
@@ -514,13 +549,12 @@ checked = 2026-11-21
 source = https://developers.openai.com/api/docs/pricing
 
 [gpt-5.6-sol]
-# Promotional pricing through November 30, 2026.
-input = 4
-output = 20
-cache_read = 0.4
-cache_write_5m = 5
-checked = 2026-11-21
-source = https://developers.openai.com/api/docs/pricing
+input = 5
+output = 30
+cache_read = 0.5
+cache_write_5m = 6.25
+checked = 2026-12-30
+source = https://developers.openai.com/api/docs/models/gpt-5.6-sol
 
 [gpt-5.6-terra]
 input = 2
@@ -568,13 +602,13 @@ checked = 2026-11-21
 source = https://developers.openai.com/api/docs/pricing
 
 [gpt-5.6]
-# GPT-5.6 Sol API model ID. Promotional pricing through November 30, 2026.
-input = 4
-output = 20
-cache_read = 0.4
-cache_write_5m = 5
-checked = 2026-11-21
-source = https://developers.openai.com/api/docs/models/gpt-5.6
+# Alias for GPT-5.6 Sol.
+input = 5
+output = 30
+cache_read = 0.5
+cache_write_5m = 6.25
+checked = 2026-12-30
+source = https://developers.openai.com/api/docs/models/gpt-5.6-sol
 
 [gpt-reserve]
 # Codex Luna Reserve fallback estimated at the CLI's Luna model rate.
@@ -587,12 +621,12 @@ source = https://github.com/openai/codex/blob/main/codex-rs/tui/src/model_catalo
 
 [gpt-daybreak-blue-latest]
 # API-equivalent estimate using the documented GPT-5.6 Sol Codex credit-rate match.
-input = 4
-output = 20
-cache_read = 0.4
-cache_write_5m = 5
-checked = 2026-11-21
-source = https://developers.openai.com/codex/pricing
+input = 5
+output = 30
+cache_read = 0.5
+cache_write_5m = 6.25
+checked = 2026-12-30
+source = https://learn.chatgpt.com/docs/pricing
 
 [gpt-5.3-codex]
 input = 1.75
