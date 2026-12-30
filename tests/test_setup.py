@@ -114,6 +114,8 @@ class Doctor(unittest.TestCase):
         self.sb.close()
 
     def test_findings(self):
+        # 讓 2026 年 9 月的 Claude 測試資料落在 doctor 最近 60 天的檢查範圍內。
+        os.environ["COMPUTAI_FAKE_NOW"] = "1790000000"  # 2026-09-21 UTC
         self.m.sync(self.db, quiet=True)
         items = self.m.doctor(self.db)
         by = {}
