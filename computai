@@ -846,7 +846,8 @@ def normalize_model(model):
     """去掉 Claude Code 加的 `[1m]` 這類標記，統一小寫。"""
     m = (model or "").strip().lower()
     if "[" in m:
-        m = m.split("[", 1)[0]
+        base = m.split("[", 1)[0]
+        m = base + "@fast" if m.endswith("]@fast") and not base.endswith("@fast") else base
     return m
 
 
@@ -854,6 +855,11 @@ def price_for(model, prices):
     m = normalize_model(model)
     if m in prices:
         return prices[m]
+    if m.startswith("claude-") and m.endswith("@fast"):
+        # 日期版模型也要優先選同一版的 fast 價格。
+        undated = re.sub(r"-[0-9]{8}@fast$", "@fast", m)
+        if undated in prices:
+            return prices[undated]
     best = None
     for name in prices:
         if m.startswith(name) and (best is None or len(name) > len(best)):

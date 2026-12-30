@@ -91,11 +91,13 @@ class DefaultPrices(unittest.TestCase):
         for model, expected in (
             ("claude-fable-5-2", (8, 40, 0.2, 10)),
             ("claude-fable-5-2@fast", (16, 80, 0.4, 20)),
+            ("claude-fable-5-2[1m]@fast", (16, 80, 0.4, 20)),
             ("claude-sonnet-5-5", (2, 10, 0.1, 2.5)),
             ("claude-haiku-5-5", (0.1, 0.5, 0.01, 0.125)),
             ("gemini-4-neon-xhigh", (3, 15, 0.15, 3)),
             ("claude-opus-5-6", (4, 20, 0.2, 5)),
             ("claude-opus-5-6@fast", (8, 40, 0.4, 10)),
+            ("claude-opus-5-6-20261201[1m]@fast", (8, 40, 0.4, 10)),
             ("claude-sonnet-5-6", (2, 10, 0.1, 2.5)),
             ("gpt-5.6", (5, 30, 0.5, 6.25)),
             ("gpt-5.6-sol", (5, 30, 0.5, 6.25)),
