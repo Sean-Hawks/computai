@@ -206,9 +206,14 @@ ssh_user =               ; read GPU use over SSH when the API has none (Lambda)
 
 `prices.ini` holds API prices per million tokens (`input`, `output`, `cache_read`,
 `cache_write_5m`, `cache_write_1h`, plus `checked` and `source`). A model without its own
-section uses the longest section name that is a prefix of it, so `[claude-sonnet-5]` covers
-`claude-sonnet-5-5`. Fast mode is priced as `<model>@fast`. Models with no price are listed at
-the bottom of `--summary`; add a section for them.
+section uses the longest matching prefix. For example, `[claude-sonnet-5-6]` covers
+`claude-sonnet-5-6-20261201`. Fast mode uses `<model>@fast`. Check the bottom of
+`--summary` for models that still need a price.
+
+Upgrades keep your existing `prices.ini`. Run `computai --print-default-prices` to see the
+new template and `computai --paths` to find your settings. Back up `prices.ini`, then copy
+the sections you want, replacing any with the same name. The template uses short-context
+rates. Changes also affect estimates for past usage.
 
 `secrets.ini` (must be `chmod 600`, otherwise it is ignored with a warning):
 

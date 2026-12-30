@@ -70,6 +70,23 @@ if __name__ == "__main__":
 
 
 class DefaultPrices(unittest.TestCase):
+    def test_print_default_prices_preserves_user_rates_and_skips_ledger(self):
+        sb = helpers.Sandbox()
+        self.addCleanup(sb.close)
+        m = helpers.load()
+        os.makedirs(sb.config)
+        path = os.path.join(sb.config, "prices.ini")
+        custom = "[gpt-5.6]\ninput = 1\noutput = 2\n"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(custom)
+        result = sb.run("--print-default-prices")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, m.DEFAULT_PRICES)
+        self.assertFalse(os.path.exists(sb.data))
+        self.assertEqual(os.listdir(sb.config), ["prices.ini"])
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), custom)
+
     def test_default_table_parses_and_covers_seen_models(self):
         m = helpers.load()
         sb = helpers.Sandbox()
@@ -88,6 +105,28 @@ class DefaultPrices(unittest.TestCase):
             self.assertEqual(m.price_for(model, prices)["input"], inp, model)
         self.assertEqual(m.price_for("claude-fable-5-1", prices)["cache_read"], 0.25)
         self.assertEqual(m.price_for("claude-fable-5", prices)["cache_read"], 1)
+        for model, expected in (
+            ("claude-fable-5-2", (8, 40, 0.2, 10)),
+            ("claude-fable-5-2@fast", (16, 80, 0.4, 20)),
+            ("claude-fable-5-2[1m]@fast", (16, 80, 0.4, 20)),
+            ("claude-sonnet-5-5", (2, 10, 0.1, 2.5)),
+            ("claude-haiku-5-5", (0.1, 0.5, 0.01, 0.125)),
+            ("gemini-4-neon-xhigh", (3, 15, 0.15, 3)),
+            ("claude-opus-5-6", (4, 20, 0.2, 5)),
+            ("claude-opus-5-6@fast", (8, 40, 0.4, 10)),
+            ("claude-opus-5-6-20261201[1m]@fast", (8, 40, 0.4, 10)),
+            ("claude-sonnet-5-6", (2, 10, 0.1, 2.5)),
+            ("gpt-5.6", (5, 30, 0.5, 6.25)),
+            ("gpt-5.6-sol", (5, 30, 0.5, 6.25)),
+            ("gpt-daybreak-blue-latest", (5, 30, 0.5, 6.25)),
+            ("gpt-6.3-astra", (8, 40, 0.4, 10)),
+            ("gpt-6.2-astra", (8, 40, 0.4, 10)),
+            ("gpt-6.2-sol", (2, 10, 0.1, 2.5)),
+            ("gpt-6.1-terra", (1, 5, 0.05, 1.25)),
+        ):
+            rate = m.price_for(model, prices)
+            self.assertEqual(tuple(rate[key] for key in ("input", "output", "cache_read", "cache_write_5m")),
+                             expected, model)
         self.assertEqual(m.price_for("gpt-5.5", prices)["cache_write_5m"], 5)  # 退回輸入價
 
 

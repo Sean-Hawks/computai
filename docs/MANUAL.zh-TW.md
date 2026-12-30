@@ -187,8 +187,12 @@ ssh_user =               ; API 沒有 GPU 使用率時（Lambda）用這個帳�
 
 `prices.ini` 是每百萬 token 的 API 價格（`input`、`output`、`cache_read`、`cache_write_5m`、
 `cache_write_1h`，加上 `checked`、`source`）。沒有自己段落的模型，會用名稱是它開頭的最長段落，
-所以 `[claude-sonnet-5]` 也涵蓋 `claude-sonnet-5-5`。fast mode 用 `<模型>@fast` 計價。
+例如 `[claude-sonnet-5-6]` 也涵蓋 `claude-sonnet-5-6-20261201`。fast mode 用 `<模型>@fast` 計價。
 沒有價格的模型會列在 `--summary` 最後一行，自己加一段就好。
+
+升級會保留原有的 `prices.ini`。用 `computai --print-default-prices` 查看新版範本，
+再用 `computai --paths` 找到設定目錄。先備份 `prices.ini`，再複製需要的段落，遇到同名段落就整段替換。
+範本採用短上下文費率。更新後，過去的用量也會按新價格重算 API 等值。
 
 `secrets.ini`（權限一定要 600，否則會警告並忽略）：
 
