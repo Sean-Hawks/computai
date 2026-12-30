@@ -14279,6 +14279,8 @@ def parse_args(argv=None):
         epilog="Start with the menu: computai / 開啟功能選單：computai. Monthly recap / 月報：computai recap")
     p.add_argument("--version", action="version", version="computai " + __version__)
     p.add_argument("--paths", action="store_true", help="print config and ledger locations")
+    p.add_argument("--print-default-prices", action="store_true",
+                   help="print the bundled prices.ini template without changing your settings")
     p.add_argument("--sync", action="store_true", help="import new usage into the ledger")
     p.add_argument("--summary", action="store_true", help="totals for a time range (default: this month)")
     p.add_argument("--month", nargs="?", const="", metavar="YYYY-MM",
@@ -14541,6 +14543,9 @@ def main(argv=None):
     args = parse_args(argv)
     _card_style_flag = args.card_style
     _card_layout_flag = args.card_layout
+    if args.print_default_prices:
+        sys.stdout.write(DEFAULT_PRICES)
+        return 0
     if args.paths:
         print("config: " + config_dir())
         print("ledger: " + data_dir())

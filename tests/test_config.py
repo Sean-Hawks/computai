@@ -70,6 +70,23 @@ if __name__ == "__main__":
 
 
 class DefaultPrices(unittest.TestCase):
+    def test_print_default_prices_preserves_user_rates_and_skips_ledger(self):
+        sb = helpers.Sandbox()
+        self.addCleanup(sb.close)
+        m = helpers.load()
+        os.makedirs(sb.config)
+        path = os.path.join(sb.config, "prices.ini")
+        custom = "[gpt-5.6]\ninput = 1\noutput = 2\n"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(custom)
+        result = sb.run("--print-default-prices")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, m.DEFAULT_PRICES)
+        self.assertFalse(os.path.exists(sb.data))
+        self.assertEqual(os.listdir(sb.config), ["prices.ini"])
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), custom)
+
     def test_default_table_parses_and_covers_seen_models(self):
         m = helpers.load()
         sb = helpers.Sandbox()
